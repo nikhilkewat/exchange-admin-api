@@ -1,0 +1,893 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("EXCHANGE_DB_URL")
+}
+
+model AppConfig {
+  id        String    @id
+  key       String
+  value     String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime?
+  deletedAt DateTime?
+  type      String
+}
+
+model AssetGroupConfig {
+  id            String          @id
+  name          String
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime?
+  deletedAt     DateTime?
+  FavoriteGroup FavoriteGroup[]
+}
+
+model Beneficiaries {
+  id        String           @id
+  userId    String
+  coinId    String
+  name      String?
+  address   String?
+  state     BeneficiaryState @default(PENDING)
+  pin       String?
+  data      Json?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime?
+  deletedAt DateTime?
+  Coins     Coins            @relation(fields: [coinId], references: [id])
+  Users     Users            @relation(fields: [userId], references: [id])
+  Withdraws Withdraws[]
+
+  @@index([coinId])
+  @@index([state])
+  @@index([userId])
+}
+
+model ChainAssetMapping {
+  id           String    @id @default(dbgenerated("uuid_generate_v4()"))
+  chainId      String?
+  coinId       String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime?
+  deletedAt    DateTime?
+  BlockCount   String?
+  standard     String?
+  expectedTime String?
+  Coins        Coins?    @relation(fields: [coinId], references: [id])
+
+  @@index([chainId])
+}
+
+model ChatSupport {
+  id                                   String        @id
+  userId                               String?
+  assistantId                          String?
+  message                              String?
+  hasVisited                           Boolean       @default(false)
+  createdAt                            DateTime      @default(now())
+  updatedAt                            DateTime?
+  deletedAt                            DateTime?
+  repliedTo                            String?
+  repliedToMessage                     String?
+  subject                              String?
+  Users_ChatSupport_assistantIdToUsers Users?        @relation("ChatSupport_assistantIdToUsers", fields: [assistantId], references: [id])
+  ChatSupport                          ChatSupport?  @relation("ChatSupportToChatSupport", fields: [repliedToMessage], references: [id])
+  other_ChatSupport                    ChatSupport[] @relation("ChatSupportToChatSupport")
+  Users_ChatSupport_repliedToToUsers   Users?        @relation("ChatSupport_repliedToToUsers", fields: [repliedTo], references: [id])
+  Users_ChatSupport_userIdToUsers      Users?        @relation("ChatSupport_userIdToUsers", fields: [userId], references: [id])
+
+  @@index([assistantId])
+  @@index([repliedToMessage])
+  @@index([repliedTo])
+  @@index([userId])
+}
+
+model CoinDetails {
+  id               String    @id
+  coinId           String
+  chain            String?
+  contractAddress  String?
+  createdAt        DateTime  @default(now())
+  deletedAt        DateTime?
+  updatedAt        DateTime?
+  assetPlatformId  String?
+  blockCainSites   String?
+  categories       String[]
+  imageUrl         String?
+  platformDecimals String?
+  descriptionId    String?
+  Coins            Coins     @relation(fields: [coinId], references: [id])
+}
+
+model Coins {
+  id                                           String              @id @default(dbgenerated("uuid_generate_v4()"))
+  coinId                                       BigInt?             @unique
+  nameId                                       String?
+  name                                         String?
+  priceUsd                                     String?
+  percentChange24h                             String?
+  percentChange1h                              String?
+  percentChange7d                              String?
+  priceBtc                                     String?
+  symbol                                       String?
+  volume24a                                    String?
+  volume24                                     String?
+  marketCapUsd                                 String?
+  rank                                         Int?
+  createdAt                                    DateTime            @default(now())
+  deletedAt                                    DateTime?
+  updatedAt                                    DateTime?
+  isVisible                                    Boolean?            @default(true)
+  volume                                       Int?                @default(10000)
+  bifurcation                                  String?
+  blockchainKey                                String?
+  chain                                        String?
+  contractAddress                              String?
+  depositFee                                   Float?              @default(0.0)
+  fireBlockAssetName                           String?
+  fireBlockSymbol                              String?
+  fireBlocksAssetDecimals                      Int?
+  fireBlocksLegacyId                           String?
+  fireBlocksMetaData                           Json?
+  minDepositAmount                             Float?              @default(0.0)
+  minWithdrawAmount                            Float?              @default(0.0)
+  precision                                    Int?                @default(8)
+  withdrawFee                                  Float?              @default(0.0)
+  hotWalletAddress                             String?
+  hotWalletSegwitAddress                       String?
+  hotWalletTag                                 String?
+  hotWalletVaultAccountId                      String?
+  deposit_confirmations                        String?
+  withdrawal_confirmations                     String?
+  deposit_estimated_time                       String?
+  withdrawal_estimated_time                    String?
+  gasfees                                      Float?              @default(0.0)
+  gasfees_per_user_withdrawl                   Float?              @default(0.0)
+  minimum_threshold                            Float?              @default(0.0)
+  trading_block_confirmation                   BigInt?             @default(0)
+  trading_block_withdrawl                      BigInt?             @default(dbgenerated("0.0"))
+  description                                  String?
+  website                                      String?
+  report                                       String?
+  block_explorer                               String?
+  issue_date                                   DateTime?           @db.Date
+  Beneficiaries                                Beneficiaries[]
+  ChainAssetMapping                            ChainAssetMapping[]
+  CoinDetails                                  CoinDetails[]
+  Deposits                                     Deposits[]
+  SweepTransactions                            SweepTransactions[]
+  TradingGroup_TradingGroup_baseCoinIdToCoins  TradingGroup[]      @relation("TradingGroup_baseCoinIdToCoins")
+  TradingGroup_TradingGroup_quoteCoinIdToCoins TradingGroup[]      @relation("TradingGroup_quoteCoinIdToCoins")
+  UserWallet                                   UserWallet[]
+  Withdraws                                    Withdraws[]
+  coin_chains                                  coin_chains[]
+
+  @@index([coinId])
+}
+
+model Deposits {
+  id                  String       @id
+  userId              String
+  coinId              String
+  amount              Float
+  fee                 Float        @default(0.0)
+  txid                String?
+  address             String?
+  state               DepositState @default(PENDING)
+  blockNumber         Int?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime?
+  deletedAt           DateTime?
+  completedAt         DateTime?
+  additional_comments String?
+  fireblock_id        String?
+  txnhash             String?
+  blockhash           String?
+  blockheight         String?
+  Coins               Coins        @relation(fields: [coinId], references: [id])
+  Users               Users        @relation(fields: [userId], references: [id])
+
+  @@unique([coinId, txid])
+  @@index([coinId])
+  @@index([state])
+  @@index([userId])
+}
+
+model Devices {
+  id        String    @id
+  userId    String
+  fcmToken  String?
+  archive   String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime?
+  deletedAt DateTime?
+  Users     Users     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model FavoriteGroup {
+  id               String            @id
+  userId           String
+  pairId           String
+  groupId          String?
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime?
+  deletedAt        DateTime?
+  isVisible        Boolean           @default(true)
+  AssetGroupConfig AssetGroupConfig? @relation(fields: [groupId], references: [id])
+  TradingGroup     TradingGroup      @relation(fields: [pairId], references: [id])
+  Users            Users             @relation(fields: [userId], references: [id])
+
+  @@unique([userId, pairId])
+}
+
+model Roles {
+  id              String            @id @default(dbgenerated("uuid_generate_v4()"))
+  role            String            @default(dbgenerated("USER"))
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime?
+  deletedAt       DateTime?
+  UserRoleMapping UserRoleMapping[]
+  roletransaction roletransaction[]
+}
+
+model SweepTransactions {
+  id                 String      @id
+  coinId             String?
+  sourceWalletId     String?
+  destinationAddress String?
+  amount             Float
+  fee                Float       @default(0.0)
+  txid               String?
+  state              SweepState  @default(PENDING)
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime?
+  completedAt        DateTime?
+  failedReason       String?
+  initiatedBy        String?
+  Coins              Coins?      @relation(fields: [coinId], references: [id])
+  UserWallet         UserWallet? @relation(fields: [sourceWalletId], references: [id])
+
+  @@index([coinId])
+  @@index([sourceWalletId])
+  @@index([state])
+}
+
+model TradingGroup {
+  id                                    String            @id @default(dbgenerated("uuid_generate_v4()"))
+  name                                  String            @unique
+  baseCoinId                            String
+  quoteCoinId                           String
+  createdAt                             DateTime          @default(now())
+  updatedAt                             DateTime?
+  deletedAt                             DateTime?
+  amountPrecision                       Int               @default(4)
+  maxprice                              Float             @default(0.0)
+  minAmount                             Float             @default(0.0)
+  minPrice                              Float             @default(0.0)
+  pricePrecision                        Int               @default(4)
+  state                                 TradingGroupState @default(ENABLED)
+  tradingFees                           Float?
+  FavoriteGroup                         FavoriteGroup[]
+  Coins_TradingGroup_baseCoinIdToCoins  Coins             @relation("TradingGroup_baseCoinIdToCoins", fields: [baseCoinId], references: [id])
+  Coins_TradingGroup_quoteCoinIdToCoins Coins             @relation("TradingGroup_quoteCoinIdToCoins", fields: [quoteCoinId], references: [id])
+
+  @@index([name])
+}
+
+model UserRoleMapping {
+  id        String    @id
+  userId    String
+  roleId    String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime?
+  deletedAt DateTime?
+  Roles     Roles     @relation(fields: [roleId], references: [id])
+  Users     Users     @relation(fields: [userId], references: [id])
+}
+
+model UserWallet {
+  id                    String                  @id
+  userId                String
+  currency              String                  @default("USD")
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime?
+  deletedAt             DateTime?
+  coinId                String
+  address               String?
+  assetId               String?
+  kind                  WalletKind
+  legacyAddress         String?
+  maxBalance            Float                   @default(0.0)
+  settings              Json?
+  status                WalletStatus?           @default(ACTIVE)
+  tag                   String?
+  vaultId               String?
+  type                  String?
+  chainId               String?
+  contractAddress       String?
+  SweepTransactions     SweepTransactions[]
+  Coins                 Coins                   @relation(fields: [coinId], references: [id])
+  Users                 Users                   @relation(fields: [userId], references: [id])
+  UserWalletTransaction UserWalletTransaction[]
+  Withdraws             Withdraws[]
+}
+
+model UserWalletTransaction {
+  id          String     @id
+  walletId    String
+  operations  String
+  isAddition  Boolean
+  value       Float
+  signedValue Decimal
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime?
+  deletedAt   DateTime?
+  orderId     String?
+  UserWallet  UserWallet @relation(fields: [walletId], references: [id])
+}
+
+model Users {
+  id                                                         String                           @id @default(dbgenerated("uuid_generate_v4()"))
+  email                                                      String                           @unique
+  password                                                   String
+  firstName                                                  String?
+  lastName                                                   String?
+  provider                                                   String?
+  providerId                                                 String?
+  referralCode                                               String?
+  countryId                                                  Int?
+  phone                                                      String?
+  dateOfBirth                                                String?
+  acceptedTerms                                              Boolean                          @default(false)
+  mfaEnabled                                                 Boolean                          @default(false)
+  mfaSecret                                                  String?
+  createdAt                                                  DateTime                         @default(now())
+  updatedAt                                                  DateTime?
+  deletedAt                                                  DateTime?
+  idProofBack                                                String?
+  idProofFront                                               String?
+  profilePicture                                             String?
+  selfiePicture                                              String?
+  address                                                    String?
+  city                                                       String?
+  country                                                    String?
+  pinCode                                                    String?
+  docType                                                    String?
+  rejectionReason                                            String?
+  isBlocked                                                  Boolean                          @default(false)
+  docSubmissionDate                                          DateTime                         @default(now())
+  isVerified                                                 Process                          @default(NOTREADY)
+  isDisabledAccount                                          Boolean                          @default(false)
+  disabledAccountAt                                          DateTime?
+  fiat_deposit_withdrawl_limits                              Float?
+  deposit_limit                                              Float?
+  withdraw_limit                                             Float?
+  p2p_transaction_limit                                      Float?
+  isDelete                                                   Boolean?                         @default(false)
+  AuditLog                                                   AuditLog[]
+  Beneficiaries                                              Beneficiaries[]
+  ChatSupport_ChatSupport_assistantIdToUsers                 ChatSupport[]                    @relation("ChatSupport_assistantIdToUsers")
+  ChatSupport_ChatSupport_repliedToToUsers                   ChatSupport[]                    @relation("ChatSupport_repliedToToUsers")
+  ChatSupport_ChatSupport_userIdToUsers                      ChatSupport[]                    @relation("ChatSupport_userIdToUsers")
+  Deposits                                                   Deposits[]
+  Devices                                                    Devices[]
+  FavoriteGroup                                              FavoriteGroup[]
+  Referral_Referral_refereeIdToUsers                         Referral[]                       @relation("Referral_refereeIdToUsers")
+  Referral_Referral_referrerIdToUsers                        Referral[]                       @relation("Referral_referrerIdToUsers")
+  RefreshTokens                                              RefreshTokens[]
+  UserReferral                                               UserReferral[]
+  UserRoleMapping                                            UserRoleMapping[]
+  UserWallet                                                 UserWallet[]
+  Withdraws                                                  Withdraws[]
+  ticket_assignments_ticket_assignments_assigned_byToUsers   ticket_assignments[]             @relation("ticket_assignments_assigned_byToUsers")
+  ticket_assignments_ticket_assignments_assigned_fromToUsers ticket_assignments[]             @relation("ticket_assignments_assigned_fromToUsers")
+  ticket_assignments_ticket_assignments_assigned_toToUsers   ticket_assignments[]             @relation("ticket_assignments_assigned_toToUsers")
+  tickets                                                    tickets[]
+  user_settings                                              user_settings?
+  user_two_factor_authentication                             user_two_factor_authentication[]
+
+  @@index([email])
+}
+
+model Withdraws {
+  id                  String         @id
+  userId              String
+  coinId              String
+  amount              Float
+  fee                 Float          @default(0.0)
+  txid                String?
+  transactionHash     String?
+  sourceWalletAddress String?
+  sourceAddress       String?
+  destinationAddress  String?
+  state               WithdrawState  @default(PENDING)
+  blockNumber         Int?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime?
+  deletedAt           DateTime?
+  completedAt         DateTime?
+  beneficiaryId       String?
+  fireblock_id        String?
+  blockhash           String?
+  blockheight         String?
+  approval_required   Boolean?       @default(false)
+  is_approved         Boolean?       @default(true)
+  additional_comments String?
+  Beneficiaries       Beneficiaries? @relation(fields: [beneficiaryId], references: [id])
+  Coins               Coins          @relation(fields: [coinId], references: [id])
+  UserWallet          UserWallet?    @relation(fields: [sourceWalletAddress], references: [id])
+  Users               Users          @relation(fields: [userId], references: [id])
+
+  @@unique([coinId, txid])
+  @@index([beneficiaryId])
+  @@index([coinId])
+  @@index([state])
+  @@index([userId])
+}
+
+model fireBlocksChains {
+  id               String @id
+  legacyId         String
+  displayName      String
+  nativeAssetId    String
+  onchain          Json
+  metadata         Json
+  chainType        String
+  fireBlockChainId String
+}
+
+model roletransaction {
+  id         String      @id(map: "roletransaction_pk") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  pageid     String?     @db.Uuid
+  roleid     String
+  canview    Boolean?    @default(true)
+  canadd     Boolean?    @default(true)
+  canupdate  Boolean?    @default(true)
+  candelete  Boolean?    @default(true)
+  showinmenu Boolean?    @default(true)
+  isactive   Boolean?    @default(true)
+  isdelete   Boolean?    @default(false)
+  createdat  DateTime?   @default(now()) @db.Timestamp(6)
+  pagemaster pagemaster? @relation(fields: [pageid], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "roletransaction_pagemaster_fk")
+  Roles      Roles       @relation(fields: [roleid], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "roletransaction_roles_fk")
+}
+
+model pagemaster {
+  pagename        String?           @db.VarChar
+  createdat       DateTime?         @default(now()) @db.Timestamp(6)
+  id              String            @id(map: "pagemaster_pk") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  mainid          Int               @default(autoincrement())
+  parentid        Int?
+  displayname     String?
+  roletransaction roletransaction[]
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model RefreshTokens {
+  id        String    @id @default(dbgenerated("uuid_generate_v4()"))
+  token     String    @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  updatedAt DateTime?
+  isRevoked Boolean   @default(false)
+  deviceId  String?
+  ipAddress String?
+  userAgent String?
+  Users     Users     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([userId])
+}
+
+model ApiKey {
+  id        String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId    String?
+  key       String?
+  secret    String?
+  createdAt DateTime? @default(now()) @db.Date
+}
+
+model UserApiKey {
+  id        String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId    String?   @db.Uuid
+  hexKey    String?
+  ipAddress String?
+  createdAt DateTime? @db.Date
+}
+
+model otp {
+  id        String    @id(map: "otp_pk") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  email     String?
+  otp       String?
+  createdat DateTime? @default(now()) @db.Timestamptz(6)
+  isexpired Boolean?  @default(false)
+}
+
+model two_factor_auth_types {
+  id                             String                           @id(map: "two_factor_auth_types_pk") @default(dbgenerated("uuid_generate_v4()"))
+  auth_type                      String?
+  user_two_factor_authentication user_two_factor_authentication[]
+}
+
+model user_settings {
+  id                  String    @id(map: "user_settings_pk") @default(dbgenerated("uuid_generate_v4()"))
+  isblocked           Boolean?  @default(false)
+  issuspended         Boolean?  @default(false)
+  isbanned            Boolean?  @default(false)
+  iswithdrawlfreezed  Boolean?  @default(false)
+  userfeetier         String?
+  createdat           DateTime? @default(now()) @db.Timestamptz(6)
+  blockeddate         DateTime? @db.Timestamptz(6)
+  suspendeddate       DateTime? @db.Timestamptz(6)
+  banneddate          DateTime? @db.Timestamptz(6)
+  withdrawlfreezedate DateTime? @db.Timestamptz(6)
+  userid              String?   @unique(map: "user_settings_unique")
+  isemailauthenabled  Boolean?  @default(true)
+  isphoneauthenabled  Boolean?  @default(false)
+  isemailotpenabled   Boolean?  @default(false)
+  ismfaenabled        Boolean?  @default(false)
+  tier                tier?     @relation(fields: [userfeetier], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "user_settings_tier_fk")
+  Users               Users?    @relation(fields: [userid], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "user_settings_users_fk")
+}
+
+model user_two_factor_authentication {
+  id                    String                 @id(map: "user_two_factor_authentication_pk") @default(dbgenerated("uuid_generate_v4()"))
+  auth_type             String?
+  isenabled             Boolean?               @default(false)
+  value                 String?
+  userid                String?
+  createdat             DateTime?              @default(now()) @db.Timestamptz(6)
+  isdelete              Boolean?               @default(false)
+  backupcodes           String?
+  two_factor_auth_types two_factor_auth_types? @relation(fields: [auth_type], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "user_two_factor_authentication_two_factor_auth_types_fk")
+  Users                 Users?                 @relation(fields: [userid], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "user_two_factor_authentication_users_fk")
+}
+
+model user_devices {
+  id          String    @id(map: "user_devices_pk") @default(dbgenerated("uuid_generate_v4()"))
+  userid      String?
+  devicename  String?
+  location    String?
+  ipaddress   String?
+  deviceid    String?
+  devicetype  String?
+  useragent   String?
+  isactive    Boolean?  @default(true)
+  lastloginat DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@unique([userid, deviceid], map: "user_devices_unique")
+}
+
+model fireblock_webhooks {
+  resourceid          String?
+  workspaceid         String?
+  eventtype           String?
+  createdat           DateTime? @db.Timestamp(6)
+  data                String?
+  txhash              String?
+  receivedat          DateTime? @default(now()) @db.Timestamptz(6)
+  fireblock_id        String?
+  id                  String    @id(map: "fireblock_webhooks_pk") @default(dbgenerated("uuid_generate_v4()"))
+  additional_comments String?
+}
+
+model ticket_assignments {
+  id                                            String    @id(map: "ticket_assignments_pk") @default(dbgenerated("uuid_generate_v4()"))
+  ticket_id                                     String?
+  assigned_from                                 String?
+  assigned_to                                   String?
+  assigned_by                                   String?
+  reason                                        String?
+  created_at                                    DateTime? @default(now()) @db.Timestamptz(6)
+  tickets                                       tickets?  @relation(fields: [ticket_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "ticket_assignments_tickets_fk")
+  Users_ticket_assignments_assigned_byToUsers   Users?    @relation("ticket_assignments_assigned_byToUsers", fields: [assigned_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "ticket_assignments_users_by_fk")
+  Users_ticket_assignments_assigned_fromToUsers Users?    @relation("ticket_assignments_assigned_fromToUsers", fields: [assigned_from], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "ticket_assignments_users_from_fk")
+  Users_ticket_assignments_assigned_toToUsers   Users?    @relation("ticket_assignments_assigned_toToUsers", fields: [assigned_to], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "ticket_assignments_users_to_fk")
+}
+
+model ticket_attachements {
+  id              String    @id(map: "ticket_attachements_pk") @default(dbgenerated("uuid_generate_v4()"))
+  ticket_id       String?
+  attachement_url String?
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+  tickets         tickets?  @relation(fields: [ticket_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "ticket_attachements_tickets_fk")
+}
+
+model ticket_message {
+  id          String    @id(map: "ticket_message_pk") @default(dbgenerated("uuid_generate_v4()"))
+  ticket_id   String?
+  message_by  String?   @default("User")
+  sender_id   String?
+  message     String?
+  is_internal Boolean?  @default(false)
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  tickets     tickets?  @relation(fields: [ticket_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "ticket_message_tickets_fk")
+}
+
+model tickets {
+  id                  String                @id(map: "tickets_pk") @default(dbgenerated("uuid_generate_v4()"))
+  user_id             String?
+  subject             String?
+  status              String?               @default("\"Open\"")
+  priority            String?               @default("\"Medium\"")
+  assigned_to         String?
+  created_at          DateTime?             @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime?             @db.Timestamptz(6)
+  resolved_at         DateTime?             @db.Timestamptz(6)
+  ticket_assignments  ticket_assignments[]
+  ticket_attachements ticket_attachements[]
+  ticket_message      ticket_message[]
+  Users               Users?                @relation(fields: [user_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "tickets_users_fk")
+}
+
+model chain {
+  id                             String        @id(map: "chain_pk") @default(dbgenerated("uuid_generate_v4()"))
+  chain_name                     String?
+  chain_id                       String?
+  trade_confirmation             BigInt?
+  withdrawl_confirmation         String?
+  block_explorer_url             String?
+  chain_rpc_url                  String?
+  is_testnet                     Boolean?      @default(false)
+  websocket_url                  String?
+  currency_symbol                String?
+  decimals                       BigInt?       @default(6)
+  block_time                     BigInt?
+  minimum_required_confirmations BigInt?
+  gas_currency                   String?
+  avg_gas_fee                    BigInt?
+  contract_address               String?
+  explorer_api_url               String?
+  logo_icon_url                  String?
+  eip_standard_support           String?
+  min_withdraw_limit             Float?
+  max_withdraw_limit             Float?
+  min_deposit_limit              Float?
+  max_deposit_limit              Float?
+  created_at                     DateTime?     @default(now()) @db.Timestamptz(6)
+  coin_chains                    coin_chains[]
+}
+
+model coin_chains {
+  id         String    @id(map: "coin_chains_pk") @default(dbgenerated("uuid_generate_v4()"))
+  coin_id    String?
+  chain_id   String?
+  created_at DateTime? @default(now()) @db.Timestamptz(6)
+  chain      chain?    @relation(fields: [chain_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "coin_chains_chain_fk")
+  Coins      Coins?    @relation(fields: [coin_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "coin_chains_coins_fk")
+}
+
+model ledger_balance {
+  id             String    @id(map: "ledger_balance_pk") @default(dbgenerated("uuid_generate_v4()"))
+  operation      String?
+  amount         Float?
+  user_id        String?
+  fee            Float?
+  gas_fee        Float?
+  commission     Float?
+  user_balance   Float?
+  coin_id        String?
+  balance_before Float?
+  balance_after  Float?
+  reference_id   String?
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+  asset_name     String?
+}
+
+model InheritanceAppeal {
+  id                 String    @id @default(dbgenerated("uuid_generate_v4()"))
+  userId             String
+  AccountType        String?
+  AccountTypeValue   String?
+  beneficiaryDocfile String?
+  additionalinfo     String?
+  status             String?   @default("PENDING")
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime?
+  deletedAt          DateTime?
+  beneficiaryuserId  String?
+}
+
+model emailtemplate {
+  id          String    @id(map: "emailtemplate_pk") @default(dbgenerated("uuid_generate_v4()"))
+  name        String?
+  subject     String?
+  body        String?
+  description String?
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @db.Timestamptz(6)
+  deleted_at  DateTime? @db.Timestamptz(6)
+}
+
+model tier {
+  id            String          @id(map: "tier_pk") @default(dbgenerated("uuid_generate_v4()"))
+  name          String?         @db.VarChar
+  daysvolume    String?
+  maker_fees    Decimal?        @default(0.0) @db.Decimal
+  taker_fees    Decimal?        @default(0.0) @db.Decimal
+  createdat     DateTime?       @default(now()) @db.Timestamptz(6)
+  user_settings user_settings[]
+}
+
+model AuditLog {
+  id           String   @id @default(dbgenerated("uuid_generate_v4()"))
+  userId       String?
+  action       String
+  method       String
+  url          String
+  userAgent    String?
+  ipAddress    String?
+  statusCode   Int?
+  requestBody  String?
+  responseBody String?
+  responseTime Int?
+  timestamp    DateTime @default(now())
+  Users        Users?   @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "auditlog_users_fk")
+
+  @@index([userId])
+  @@index([action])
+  @@index([timestamp])
+}
+
+model transaction_logs {
+  id                  String    @id @default(dbgenerated("uuid_generate_v4()"))
+  userId              String
+  sourceWalletId      String?
+  destinationWalletId String?
+  amount              Decimal   @db.Decimal(20, 8)
+  currency            String    @db.VarChar(10)
+  transactionType     String    @db.VarChar(20)
+  status              String    @db.VarChar(20)
+  fee                 Decimal?  @db.Decimal(20, 8)
+  referenceId         String?   @db.VarChar(255)
+  description         String?
+  ipAddress           String?   @db.VarChar(45)
+  userAgent           String?
+  metadata            Json?
+  created_at          DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([created_at], map: "idx_transaction_logs_created_at")
+  @@index([referenceId], map: "idx_transaction_logs_reference_id")
+  @@index([status], map: "idx_transaction_logs_status")
+  @@index([transactionType], map: "idx_transaction_logs_transaction_type")
+  @@index([userId], map: "idx_transaction_logs_user_id")
+}
+
+model Referral {
+  id                               String       @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  referrerId                       String
+  refereeId                        String
+  referralCode                     String
+  status                           String       @default("PENDING")
+  createdAt                        DateTime     @default(now()) @db.Timestamp(6)
+  updatedAt                        DateTime?    @db.Timestamp(6)
+  deletedAt                        DateTime?    @db.Timestamp(6)
+  userReferralId                   String
+  UserReferral                     UserReferral @relation(fields: [referralCode], references: [referralCode], onDelete: NoAction, onUpdate: NoAction, map: "fk_referral_refcode")
+  Users_Referral_refereeIdToUsers  Users        @relation("Referral_refereeIdToUsers", fields: [refereeId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_referral_referee")
+  Users_Referral_referrerIdToUsers Users        @relation("Referral_referrerIdToUsers", fields: [referrerId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_referral_referrer")
+
+  @@index([refereeId], map: "idx_referral_referee")
+  @@index([referrerId], map: "idx_referral_referrer")
+}
+
+model ReferralCommission {
+  id             String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  referralId     String
+  userId         String
+  commissiontype String    @default("SPOT")
+  amount         Decimal   @default(0) @db.Decimal
+  currency       String    @default("USDT")
+  status         String    @default("PENDING")
+  processedAt    DateTime? @db.Timestamp(6)
+  description    String?
+  createdAt      DateTime  @default(now()) @db.Timestamp(6)
+  updatedAt      DateTime? @db.Timestamp(6)
+  deletedAt      DateTime? @db.Timestamp(6)
+}
+
+model UserReferral {
+  Id               String     @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId           String
+  referralCode     String     @unique
+  referralCodeType String     @default("PRO")
+  marketType       String?
+  totalCommission  Decimal?   @default(0) @db.Decimal
+  myCommission     Decimal?   @default(0) @db.Decimal
+  invitee          Decimal?   @default(0) @db.Decimal
+  note             String?
+  status           String     @default("ACTIVE")
+  createdAt        DateTime   @default(now()) @db.Timestamp(6)
+  updatedAt        DateTime?  @db.Timestamp(6)
+  deletedAt        DateTime?  @db.Timestamp(6)
+  Referral         Referral[]
+  Users            Users      @relation(fields: [userId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_user_referral_user")
+
+  @@index([userId], map: "idx_userreferral_user")
+}
+
+enum BeneficiaryState {
+  PENDING
+  ACTIVE
+  DISABLED
+}
+
+enum DepositState {
+  PENDING
+  ACCEPTED
+  REJECTED
+  COMPLETED
+}
+
+enum OperationType {
+  DEPOSIT
+  WITHDRAW
+  BUY
+  SELL
+}
+
+enum OrderStatus {
+  PENDING
+  PARTIALLY_FILLED
+  FILLED
+  CANCELED
+  REJECTED
+}
+
+enum OrderType {
+  LIMIT
+  MARKET
+  STOP_LIMIT
+  STOP_MARKET
+}
+
+enum Process {
+  PENDING
+  APPROVED
+  NOTREADY
+  REJECTED
+}
+
+enum SweepState {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum TradingGroupState {
+  ENABLED
+  DISABLED
+}
+
+enum WalletKind {
+  HOT
+  COLD
+  WARM
+}
+
+enum WalletStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum WithdrawState {
+  PENDING
+  PROCESSING
+  COMPLETED
+  REJECTED
+}
+
+enum Role {
+  ADMIN
+  USER
+  SUPPORT
+}

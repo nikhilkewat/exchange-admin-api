@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chat Client Example</title>
+    <script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        #messages {
+            border: 1px solid #ccc;
+            height: 400px;
+            overflow-y: scroll;
+            padding: 10px;
+            margin-bottom: 10px;
+        }
+        .message {
+            margin-bottom: 10px;
+            padding: 5px;
+            border-radius: 5px;
+        }
+        .message.system {
+            background-color: #f0f0f0;
+            font-style: italic;
+        }
+        .message.user {
+            background-color: #e3f2fd;
+        }
+        #messageForm {
+            display: flex;
+            gap: 10px;
+        }
+        #messageInput {
+            flex-grow: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #2196f3;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #1976d2;
+        }
+        #typingIndicator {
+            font-style: italic;
+            color: #666;
+            height: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Real-time Chat Example</h1>
+    
+    <div id="loginSection">
+        <h2>Login to Chat</h2>
+        <input type="text" id="userIdInput" placeholder="User ID" value="user123">
+        <input type="text" id="usernameInput" placeholder="Username" value="JohnDoe">
+        <button onclick="joinChat()">Join Chat</button>
+    </div>
+    
+    <div id="chatSection" style="display: none;">
+        <div id="messages"></div>
+        <div id="typingIndicator"></div>
+        <form id="messageForm">
+            <input type="text" id="messageInput" placeholder="Type your message..." autocomplete="off">
+            <button type="submit">Send</button>
+        </form>
+    </div>
+
+    <script>
+        let socket;
+        let userId;
+        let username;
+        let typingTimeout;
+
+        function joinChat() {
+            userId = document.getElementById('userIdInput').value;
+            username = document.getElementById('usernameInput').value;
+            
+            if (!userId || !username) {
+                alert('Please enter both User ID and Username');
+                return;
+            }
+            
+            // Connect to the WebSocket server
+            socket = io('http://localhost:8000');
+            
+            // Join the chat
+            socket.emit('joinChat', { userId, username });
+            
+            // Show chat section
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('chatSection').style.display = 'block';
+            
+            // Set up event listeners
+            setupEventListeners();
+        }
+        
+        function setupEventListeners() {
+            // Handle new messages
+            socket.on('newMessage', (data) => {
+                addMessage(data.username, data.message, data.userId === userId ? 'user' : 'other');
+            });
+            
+            // Handle user join
+            socket.on('userJoined', (data) => {
+                addMessage('System', `${data.username} joined the chat`, 'system');
+            });
+            
+            // Handle user leave
+            socket.on('userLeft', (data) => {
+                addMessage('System', `A user left the chat`, 'system');
+            });
+            
+            // Handle typing indicators
+            socket.on('userTyping', (data) => {
+                const indicator = document.getElementById('typingIndicator');
+                if (data.isTyping && data.userId !== userId) {
+                    indicator.textContent = `${data.username} is typing...`;
+                    // Clear the indicator after 3 seconds
+                    setTimeout(() => {
+                        if (indicator.textContent === `${data.username} is typing...`) {
+                            indicator.textContent = '';
+                        }
+                    }, 3000);
+                }
+            });
+            
+            // Handle recent messages
+            socket.on('recentMessages', (messages) => {
+                messages.forEach(msg => {
+                    addMessage(msg.username, msg.message, msg.userId === userId ? 'user' : 'other');
+                });
+            });
+        }
+        
+        function addMessage(sender, message, type) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.textContent = `[${new Date().toLocaleTimeString()}] ${sender}: ${message}`;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        // Handle form submission
+        document.getElementById('messageForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('messageInput');
+            if (input.value.trim()) {
+                socket.emit('sendMessage', {
+                    message: input.value,
+                    userId: userId,
+                    username: username
+                });
+                input.value = '';
+            }
+        });
+        
+        // Handle typing indicator
+        document.getElementById('messageInput').addEventListener('input', () => {
+            // Clear previous timeout
+            clearTimeout(typingTimeout);
+            
+            // Emit typing event
+            socket.emit('typing', {
+                userId: userId,
+                username: username,
+                isTyping: true
+            });
+            
+            // Set timeout to emit not typing after 1 second of inactivity
+            typingTimeout = setTimeout(() => {
+                socket.emit('typing', {
+                    userId: userId,
+                    username: username,
+                    isTyping: false
+                });
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Google Login Test</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .login-container {
+      text-align: center;
+      margin: 50px 0;
+    }
+    .auth-methods {
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+      margin: 30px 0;
+    }
+    .method-section {
+      border: 1px solid #ddd;
+      padding: 20px;
+      border-radius: 8px;
+    }
+    .response-container {
+      margin-top: 30px;
+      padding: 15px;
+      background-color: #f5f5f5;
+      border-radius: 8px;
+      text-align: left;
+    }
+    pre {
+      background-color: #e8e8e8;
+      padding: 10px;
+      border-radius: 4px;
+      overflow-x: auto;
+    }
+    .error {
+      color: red;
+    }
+    .success {
+      color: green;
+    }
+    .info {
+      color: blue;
+    }
+    button {
+      padding: 10px 20px;
+      margin: 10px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      background-color: #4285f4;
+      color: white;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    button:hover {
+      background-color: #357ae8;
+    }
+    .login-icon {
+      width: 16px;
+      height: 16px;
+      fill: white;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <h1>Google Authentication Test</h1>
+    <p>Test different Google authentication methods for rk-exchange-admin-api</p>
+  </div>
+
+  <div class="auth-methods">
+    <!-- Method 1: OAuth2 Flow -->
+    <div class="method-section">
+      <h3>Method 1: OAuth2 Flow (Redirect)</h3>
+      <p>This method redirects to Google and then to your backend callback.</p>
+      <button onclick="redirectToGoogleOAuth()">
+        <svg class="login-icon" viewBox="0 0 24 24">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+        </svg>
+        Login with Google OAuth
+      </button>
+    </div>
+
+    <!-- Method 2: Google Identity Services (Token-based) -->
+    <div class="method-section">
+      <h3>Method 2: Google Identity Services (Recommended)</h3>
+      <p>This method uses Google's latest Identity Services to get an ID token and sends it to your backend.</p>
+      
+      <!-- Google Sign-In button -->
+      <div id="g_id_onload"
+           data-client_id="464924237236-ir93os98b73uq8r06h6l4s1462gssrij.apps.googleusercontent.com"
+           data-context="signin"
+           data-ux_mode="popup"
+           data-callback="handleCredentialResponse"
+           data-auto_prompt="false">
+      </div>
+
+      <div class="g_id_signin"
+           data-type="standard"
+           data-shape="rectangular"
+           data-theme="outline"
+           data-text="sign_in_with"
+           data-size="large"
+           data-logo_alignment="left">
+      </div>
+    </div>
+
+    <!-- Method 3: Manual Token Testing -->
+    <div class="method-section">
+      <h3>Method 3: Manual Token Testing</h3>
+      <p>For testing purposes, you can manually paste a Google ID token here.</p>
+      <textarea id="manualToken" placeholder="Paste Google ID token here..." rows="3" style="width: 100%; margin: 10px 0;"></textarea>
+      <button onclick="testManualToken()">
+        <svg class="login-icon" viewBox="0 0 24 24">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+        </svg>
+        Test Manual Token
+      </button>
+    </div>
+  </div>
+
+  <div class="response-container">
+    <h3>Authentication Response:</h3>
+    <div id="response">No authentication attempts yet.</div>
+  </div>
+
+  <script>
+    const API_BASE_URL = 'http://localhost:8000'; // Change this to match your backend URL
+    
+    // Method 1: OAuth2 Flow
+    function redirectToGoogleOAuth() {
+      logResponse('Redirecting to Google OAuth...', 'info');
+      window.location.href = `${API_BASE_URL}/auth/google`;
+    }
+
+    // Method 2: Google Identity Services Callback
+    function handleCredentialResponse(response) {
+      logResponse('Received Google credential response', 'info');
+      console.log('Google Response:', response);
+      
+      if (response.credential) {
+        sendTokenToBackend(response.credential);
+      } else {
+        logResponse('No credential received from Google', 'error');
+      }
+    }
+
+    // Method 3: Manual Token Testing
+    function testManualToken() {
+      const token = document.getElementById('manualToken').value.trim();
+      if (!token) {
+        logResponse('Please enter a token to test', 'error');
+        return;
+      }
+      sendTokenToBackend(token);
+    }
+
+    // Send ID token to backend
+    async function sendTokenToBackend(idToken) {
+        console.log('Sending ID Token to backend:', idToken); // Debug log
+      try {
+        logResponse('Sending ID token to backend...', 'info');
+        
+        const response = await fetch(`${API_BASE_URL}/auth/google/token`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ idToken }),
+        });
+
+        const data = await response.json();
+        
+        if (response.ok) {
+          logResponse('Authentication successful!', 'success');
+          logResponse(JSON.stringify(data, null, 2), 'success');
+          
+          // Store the JWT token for future use
+          if (data.token) {
+            localStorage.setItem('authToken', data.token);
+            logResponse('JWT token stored in localStorage', 'info');
+          }
+        } else {
+          logResponse('Authentication failed:', 'error');
+          logResponse(JSON.stringify(data, null, 2), 'error');
+        }
+      } catch (error) {
+        logResponse('Network error:', 'error');
+        logResponse(error.message, 'error');
+      }
+    }
+
+    // Utility function to log responses
+    function logResponse(message, type = 'info') {
+      const responseDiv = document.getElementById('response');
+      const timestamp = new Date().toLocaleTimeString();
+      const logEntry = `<div class="${type}">[${timestamp}] ${message}</div>`;
+      
+      if (responseDiv.innerHTML === 'No authentication attempts yet.') {
+        responseDiv.innerHTML = logEntry;
+      } else {
+        responseDiv.innerHTML = logEntry + responseDiv.innerHTML;
+      }
+    }
+
+    // Check if we're returning from OAuth callback
+    window.onload = function() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const code = urlParams.get('code');
+      const error = urlParams.get('error');
+      
+      if (error) {
+        logResponse(`OAuth error: ${error}`, 'error');
+      } else if (code) {
+        logResponse(`OAuth code received: ${code}`, 'info');
+        logResponse('OAuth flow completed. Check your backend logs for the authentication result.', 'success');
+      }
+      
+      // Check if we have a stored token
+      const storedToken = localStorage.getItem('authToken');
+      if (storedToken) {
+        logResponse('Found stored JWT token in localStorage', 'info');
+      }
+    };
+
+    // Test stored token function
+    function testStoredToken() {
+      const token = localStorage.getItem('authToken');
+      if (!token) {
+        logResponse('No stored token found', 'error');
+        return;
+      }
+      
+      // Test the token by making a request to a protected endpoint
+      fetch(`${API_BASE_URL}/auth/profile`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.error) {
+          logResponse('Token validation failed:', 'error');
+          logResponse(JSON.stringify(data, null, 2), 'error');
+        } else {
+          logResponse('Token validation successful:', 'success');
+          logResponse(JSON.stringify(data, null, 2), 'success');
+        }
+      })
+      .catch(error => {
+        logResponse('Error testing token:', 'error');
+        logResponse(error.message, 'error');
+      });
+    }
+  </script>
+
+  <div style="margin-top: 20px; text-align: center;">
+    <button onclick="testStoredToken()">
+      <svg class="login-icon" viewBox="0 0 24 24">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+      </svg>
+      Test Stored JWT Token
+    </button>
+    <button onclick="localStorage.removeItem('authToken'); logResponse('Stored token cleared', 'info');">
+      <svg class="login-icon" viewBox="0 0 24 24">
+        <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+      </svg>
+      Clear Stored Token
+    </button>
+  </div>
+
+</body>
+</html>

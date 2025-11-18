@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../node_modules/@prisma/orders-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("EXCHANGE_ORDER_DB_URL")
+}
+
+model exchange_solvencies {
+  id                String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  trade_id          String?   @db.Uuid
+  total_deposits    Decimal?  @default(0) @db.Decimal
+  total_withdrawals Decimal?  @default(0) @db.Decimal
+  withdraw_pending  Decimal?  @default(0) @db.Decimal
+  withdraw_fee      Decimal?  @default(0) @db.Decimal
+  net_in            Decimal?  @default(0) @db.Decimal
+  net_out           Decimal?  @default(0) @db.Decimal
+  net_transfer      Decimal?  @default(0) @db.Decimal
+  created_at        DateTime? @db.Timestamptz(6)
+  updated_at        DateTime? @db.Timestamptz(6)
+  deleted_at        DateTime? @db.Timestamptz(6)
+  asset_id          Decimal?  @default(0) @db.Decimal
+  trades            trades?   @relation(fields: [trade_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_exchange_solvencies_trade")
+
+  @@index([deleted_at], map: "idx_exchange_solvencies_deleted_at")
+  @@index([trade_id], map: "idx_exchange_solvencies_trade_id")
+}
+
+model orders {
+  id                                     String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  user_id                                String?
+  originalSize                           Decimal?  @default(0) @db.Decimal
+  market                                 String?
+  order_type                             String?
+  stop_price                             Decimal?  @default(0) @db.Decimal
+  bid                                    Boolean?
+  size                                   Decimal?  @db.Decimal
+  price                                  Decimal?  @db.Decimal
+  timestamp                              BigInt?
+  status                                 String?   @default("PENDING")
+  order_timestamp                        DateTime? @db.Timestamptz(6)
+  created_at                             DateTime? @db.Timestamptz(6)
+  updated_at                             DateTime? @db.Timestamptz(6)
+  deleted_at                             DateTime? @db.Timestamptz(6)
+  volume                                 Decimal?  @default(0) @db.Decimal
+  trades_trades_matched_order_idToorders trades[]  @relation("trades_matched_order_idToorders")
+  trades_trades_order_idToorders         trades[]  @relation("trades_order_idToorders")
+
+  @@index([deleted_at], map: "idx_orders_deleted_at")
+  @@index([market, bid, price, timestamp], map: "idx_orders_market_bid_price")
+}
+
+model trades {
+  id                                     String                @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  order_id                               String?               @db.Uuid
+  matched_order_id                       String?               @db.Uuid
+  price                                  Decimal?              @db.Decimal
+  size                                   Decimal?              @db.Decimal
+  timestamp                              BigInt?
+  trade_timestamp                        DateTime?             @db.Timestamptz(6)
+  created_at                             DateTime?             @db.Timestamptz(6)
+  updated_at                             DateTime?             @db.Timestamptz(6)
+  deleted_at                             DateTime?             @db.Timestamptz(6)
+  executedOrderPrice                     Decimal?              @default(0) @db.Decimal
+  total                                  Decimal?              @default(0) @db.Decimal
+  makerId                                String?               @default("f59197ab-a70c-4d06-99f2-665a09f7073f")
+  takerId                                String?               @default("f59197ab-a70c-4d06-99f2-665a09f7073f")
+  makerSize                              Decimal?              @default(0) @db.Decimal
+  makerVolume                            Decimal?              @default(0) @db.Decimal
+  takerSize                              Decimal?              @default(0) @db.Decimal
+  takerVolume                            Decimal?              @default(0) @db.Decimal
+  makerFee                               Decimal?              @default(0) @db.Decimal
+  takerFee                               Decimal?              @default(0) @db.Decimal
+  exchange_solvencies                    exchange_solvencies[]
+  orders_trades_matched_order_idToorders orders?               @relation("trades_matched_order_idToorders", fields: [matched_order_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_trades_matched_order")
+  orders_trades_order_idToorders         orders?               @relation("trades_order_idToorders", fields: [order_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_trades_order")
+
+  @@index([deleted_at], map: "idx_trades_deleted_at")
+}
+
+model tickets {
+  id          String    @id(map: "tickets_pk") @default(dbgenerated("uuid_generate_v4()"))
+  user_id     String?
+  subject     String?
+  status      String?   @default("\"Open\"")
+  priority    String?   @default("\"Medium\"")
+  assigned_to String?
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @db.Timestamptz(6)
+  resolved_at DateTime? @db.Timestamptz(6)
+}
+
+enum Role {
+  ADMIN
+  USER
+}

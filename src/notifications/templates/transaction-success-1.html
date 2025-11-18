@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transaction Successful</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background-color: #f5f7fa;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #1a6dff 0%, #0040ff 100%);
+            color: white;
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 600;
+        }
+        .content {
+            padding: 30px;
+        }
+        .content p {
+            margin: 10px 0;
+            font-size: 16px;
+        }
+        .transaction-details {
+            background-color: #f8f9fc;
+            border-left: 4px solid #1a6dff;
+            padding: 20px;
+            margin: 25px 0;
+            border-radius: 0 4px 4px 0;
+        }
+        .transaction-details h2 {
+            color: #1a6dff;
+            margin-top: 0;
+        }
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+        .detail-label {
+            font-weight: 600;
+            color: #555;
+        }
+        .detail-value {
+            font-weight: 500;
+        }
+        .amount-positive {
+            color: #28a745;
+            font-weight: 700;
+            font-size: 18px;
+        }
+        .amount-negative {
+            color: #dc3545;
+            font-weight: 700;
+            font-size: 18px;
+        }
+        .footer {
+            background-color: #f1f3f9;
+            padding: 20px;
+            text-align: center;
+            font-size: 14px;
+            color: #666;
+            border-top: 1px solid #eee;
+        }
+        .footer a {
+            color: #1a6dff;
+            text-decoration: none;
+        }
+        .button {
+            display: inline-block;
+            background: linear-gradient(135deg, #1a6dff 0%, #0040ff 100%);
+            color: white;
+            padding: 12px 24px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: 600;
+            margin: 20px 0;
+        }
+        .disclaimer {
+            font-size: 12px;
+            color: #888;
+            margin-top: 20px;
+        }
+        .explorer-link {
+            display: inline-block;
+            background: #f8f9fc;
+            border: 1px solid #1a6dff;
+            color: #1a6dff;
+            padding: 8px 16px;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: 600;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Transaction Successful</h1>
+            <p>Your {{transactionType}} has been processed</p>
+        </div>
+        
+        <div class="content">
+            <p>Hello {{userName}},</p>
+            
+            <p>We're pleased to inform you that your {{transactionType.toLowerCase()}} has been successfully completed.</p>
+            
+            <div class="transaction-details">
+                <h2>Transaction Details</h2>
+                <div class="detail-row">
+                    <span class="detail-label">Transaction ID:</span>
+                    <span class="detail-value">{{transactionId}}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Date & Time:</span>
+                    <span class="detail-value">{{transactionDate}}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Asset:</span>
+                    <span class="detail-value">{{asset}}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Amount:</span>
+                    <span class="{{amountClass}}">{{amount}} {{asset}}</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">Status:</span>
+                    <span class="detail-value" style="color: #28a745; font-weight: 600;">Completed</span>
+                </div>
+                {{#if fee}}
+                <div class="detail-row">
+                    <span class="detail-label">Fee:</span>
+                    <span class="detail-value">{{fee}} {{asset}}</span>
+                </div>
+                {{/if}}
+                <div class="detail-row">
+                    <span class="detail-label">New Balance:</span>
+                    <span class="detail-value">{{balance}} {{asset}}</span>
+                </div>
+                {{#if transactionHash}}
+                <div class="detail-row">
+                    <span class="detail-label">Transaction Hash:</span>
+                    <span class="detail-value">{{transactionHash}}</span>
+                </div>
+                {{/if transactionHash}}
+            </div>
+            
+            {{#if transactionHash}}
+            <center>
+                <a href="{{transactionExplorerUrl}}" class="explorer-link" target="_blank">View on Block Explorer</a>
+            </center>
+            {{/if transactionHash}}
+            
+            <p>If you did not authorize this transaction, please contact our support team immediately.</p>
+            
+            <center>
+                <a href="{{dashboardUrl}}" class="button">View Transaction History</a>
+            </center>
+            
+            <p>Thank you for choosing our platform for your digital asset transactions.</p>
+            
+            <p>Best regards,<br>The {{platformName}} Team</p>
+            
+            <p class="disclaimer">
+                This is an automated message. Please do not reply to this email. 
+                If you have any questions, please contact our support team at {{supportEmail}}.
+            </p>
+        </div>
+        
+        <div class="footer">
+            <p>&copy; {{currentYear}} {{platformName}}. All rights reserved.</p>
+            <p>
+                <a href="{{privacyUrl}}">Privacy Policy</a> | 
+                <a href="{{termsUrl}}">Terms of Service</a> | 
+                <a href="{{supportUrl}}">Support</a>
+            </p>
+            <p>{{companyAddress}}</p>
+        </div>
+    </div>
+</body>
+</html>

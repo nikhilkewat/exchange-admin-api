@@ -1,0 +1,605 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+type ActiveUserDetails {
+  email: String!
+  orderCount: Int!
+  recentOrders: [UserOrder!]!
+  totalVolume: Float!
+  userId: ID!
+}
+
+type ActivityDetails {
+  topActiveUsers: [ActiveUserDetails!]!
+  totalOrders: Int!
+  totalVolume: Float!
+  uniqueUsers: Int!
+}
+
+type ActivitySummary {
+  growthRate24h: Float!
+  growthRateWeek: Float!
+  totalOrdersLast24h: Int!
+  totalOrdersLastWeek: Int!
+  uniqueActiveUsersLast24h: Int!
+  uniqueActiveUsersLastWeek: Int!
+}
+
+type AssetSolvency {
+  asset: String!
+  difference: String!
+  solvencyRatio: String!
+  totalAssets: String!
+  totalLiabilities: String!
+}
+
+type BalanceAnalytics {
+  averageBalance: Float!
+  balanceChange24h: Float!
+  coinSymbol: String!
+  holderCount: Int!
+  totalBalance: Float!
+}
+
+input CreateTradingPairInput {
+  amountPrecision: Int!
+  baseCoinId: String!
+  maxPrice: Float
+  minAmount: Float
+  minPrice: Float
+  name: String!
+  pricePrecision: Int!
+  quoteCoinId: String!
+  state: String
+  tradingFees: Float
+}
+
+type CryptocurrencyBreakdown {
+  coinSymbol: String!
+  percentage: Float!
+  walletCount: Int!
+}
+
+type CurrencyPreferences {
+  coinSymbol: String!
+  growthRate: Float!
+  percentage: Float!
+  userCount: Int!
+}
+
+type DailyTrendAnalytics {
+  date: String!
+  orders: Int!
+  volume: String!
+}
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
+
+type DepositAnalytics {
+  averageAmount: Float!
+  averageProcessingTime: Float!
+  byMethod: [DepositMethodAnalytics!]!
+  successRate: Float!
+  totalTransactions: Int!
+  totalVolume: Float!
+  volumeTrend: [TimeSeriesData!]!
+}
+
+type DepositMethodAnalytics {
+  count: Int!
+  method: String!
+  percentage: Float!
+  successRate: Float!
+  volume: Float!
+}
+
+type ExternalEndpointStatus {
+  message: String
+  name: String!
+  responseTime: Float
+  status: String!
+  statusCode: Float
+  timestamp: String!
+  url: String!
+}
+
+type FailureAnalysis {
+  count: Int!
+  percentage: Float!
+  reason: String!
+}
+
+type HealthStatus {
+  api: ServiceStatus!
+  database: ServiceStatus!
+  fireblocks: ServiceStatus
+  microservices: [ExternalEndpointStatus!]
+  ordersDatabase: ServiceStatus
+  redis: ServiceStatus
+  status: String!
+  timestamp: String!
+  version: String!
+}
+
+type HighValueUser {
+  assets: [UserAsset!]!
+  email: String!
+  totalPortfolioValue: Float!
+  userId: ID!
+  walletCount: Int!
+}
+
+input HighValueUsersInput {
+  currency: String = "USD"
+
+  """Items per page (use 0 for all records)"""
+  limit: Float = 50
+  minBalance: Float = 10000
+  page: Float = 1
+}
+
+type HourlyActivityAnalytics {
+  hour: String!
+  orders: Int!
+  volume: String!
+}
+
+type LedgerBalance {
+  amount: Float!
+  coinName: String!
+  coinSymbol: String!
+  commission: Float!
+  createdAt: DateTime!
+  fee: Float!
+  gasFee: Float!
+  id: ID!
+  operation: String!
+  userBalance: Float!
+  userEmail: String!
+  userFirstName: String
+  userId: ID!
+  userLastName: String
+}
+
+type Mutation {
+  """Create a new trading pair"""
+  createTradingPair(input: CreateTradingPairInput!): TradingPair!
+
+  """Delete a trading pair"""
+  deleteTradingPair(id: ID!): Boolean!
+
+  """Disable maintenance mode for a trading pair (re-enable trading)"""
+  disableMaintenanceMode(id: ID!): TradingPair!
+
+  """
+  Enable maintenance mode for a trading pair (temporarily disable trading)
+  """
+  enableMaintenanceMode(id: ID!): TradingPair!
+
+  """Update an existing trading pair"""
+  updateTradingPair(id: ID!, input: UpdateTradingPairInput!): TradingPair!
+}
+
+type OrderManagementAnalytics {
+  averageFillTimeMinutes: Float!
+  averageOrderUsd: Float!
+  byOrderType: [OrderTypeAnalytics!]!
+  byStatus: [OrderStatusAnalytics!]!
+  byUserSegment: [UserSegmentAnalytics!]!
+  dailyTrends: [DailyTrendAnalytics!]!
+  fillRate: Float!
+  hourlyActivity: [HourlyActivityAnalytics!]!
+  topTradingPairs: [TradingPairAnalytics!]!
+  totalOrders: Int!
+  totalVolumeUsd: String!
+  uniqueUsers: Int!
+}
+
+input OrderManagementAnalyticsInput {
+  currency: String = "USD"
+  endDate: String
+
+  """Items per page (use 0 for all records)"""
+  limit: Float = 20
+  orderType: String
+  page: Float = 1
+  startDate: String
+  status: String
+  tradingPair: String
+  userSegment: String
+}
+
+type OrderStatusAnalytics {
+  count: Int!
+  percentage: Float!
+  status: String!
+  volume: String!
+}
+
+type OrderTypeAnalytics {
+  count: Int!
+  percentage: Float!
+  type: String!
+  volume: String!
+}
+
+type PaginatedHighValueUsers {
+  limit: Int!
+  page: Int!
+  total: Int!
+  totalPages: Int!
+  users: [HighValueUser!]!
+}
+
+type PaginatedLedgerBalances {
+  data: [LedgerBalance!]!
+  hasNext: Boolean!
+  hasPrev: Boolean!
+  limit: Int!
+  page: Int!
+  total: Int!
+  totalPages: Int!
+}
+
+type PopularTradingPair {
+  pair: String!
+  percentage: Float!
+  tradeCount: Int!
+  volume: Float!
+}
+
+type Query {
+  """Check status of specific endpoints"""
+  checkEndpoints(urls: [String!]): [ExternalEndpointStatus!]!
+
+  """Get 24-hour volume and fees for all trading pairs"""
+  getAllTradingPairsVolume24h: [TradingPair!]!
+
+  """Get cryptocurrency popularity and user preferences analytics"""
+  getCurrencyPreferences: [CurrencyPreferences!]!
+
+  """
+  Get comprehensive deposit analytics including volume, frequency, payment methods, and success rates
+  """
+  getDepositAnalytics(input: TransactionAnalyticsInput): DepositAnalytics!
+
+  """
+  Get paginated list of high-value users (whales) with detailed portfolio breakdown
+  """
+  getHighValueUsers(input: HighValueUsersInput): PaginatedHighValueUsers!
+
+  """
+  Get paginated list of ledger balance entries including user information and coin details
+  """
+  getLedgerBalances(input: WalletAnalyticsInput): PaginatedLedgerBalances!
+
+  """
+  Get comprehensive order management analytics including volume, frequency, order types, fill rates, and user segment analysis
+  """
+  getOrderManagementAnalytics(input: OrderManagementAnalyticsInput): OrderManagementAnalytics!
+
+  """
+  Get comprehensive solvency information including total liabilities (user deposits), total assets (exchange balances from Fireblocks), and solvency ratios for each asset
+  """
+  getSolvency: Solvency!
+
+  """
+  Get list of most active users in the last 24 hours with their order details
+  """
+  getTopActiveUsersLast24h(limit: Float = 20): [ActiveUserDetails!]!
+
+  """
+  Get list of most active users in the last week with their order details
+  """
+  getTopActiveUsersLastWeek(limit: Float = 20): [ActiveUserDetails!]!
+
+  """
+  Get total user balances analytics by cryptocurrency including holder counts and average balances
+  """
+  getTotalUserBalances(input: WalletAnalyticsInput): [BalanceAnalytics!]!
+
+  """
+  Get comprehensive trading activity analytics including buy/sell volumes, trading pairs, and fees generated
+  """
+  getTradingActivity(input: TransactionAnalyticsInput): TradingActivity!
+
+  """Get a trading pair by ID"""
+  getTradingPair(id: ID!): TradingPair!
+
+  """Get 24-hour volume and fees for a specific trading pair"""
+  getTradingPairVolume24h(id: ID!): TradingPair!
+
+  """Get all trading pairs with pagination and filtering"""
+  getTradingPairs(filter: TradingPairFilter, limit: Float = 10, page: Float = 1): TradingPairPagination!
+
+  """Get count of unique users who placed orders in the last 24 hours"""
+  getUniqueUsersLast24h: Float!
+
+  """Get count of unique users who placed orders in the last week"""
+  getUniqueUsersLastWeek: Float!
+
+  """
+  Get user activity analytics for custom date range with top active users details
+  """
+  getUserActivityDetails(input: UserActivityAnalyticsInput): UserActivityDetails!
+
+  """
+  Get comprehensive user activity summary for last 24 hours and last week including unique users, orders, and growth metrics
+  """
+  getUserActivitySummary(input: UserActivityAnalyticsInput): UserActivitySummary!
+
+  """
+  Get user order details including user information, order details, trading pair, amount, and time placed
+  """
+  getUserOrderDetails(input: UserOrderDetailsInput): [UserOrderDetailsDto!]!
+
+  """
+  Get comprehensive wallet creation analytics including totals, trends, and cryptocurrency breakdown
+  """
+  getWalletCreationAnalytics(input: WalletAnalyticsInput): WalletCreationAnalytics!
+
+  """
+  Get wallet and funds summary including total assets, hot wallet balance, cold storage balance, current USD value, and total platform AUM
+  """
+  getWalletFundsSummary: WalletFundsSummary!
+
+  """
+  Get comprehensive withdrawal analytics including patterns, processing times, and failure analysis
+  """
+  getWithdrawalAnalytics(input: TransactionAnalyticsInput): WithdrawalAnalytics!
+
+  """Get analytics about users with zero balances across cryptocurrencies"""
+  getZeroBalanceUsers(input: WalletAnalyticsInput): ZeroBalanceUsers!
+
+  """Get health status of the application"""
+  healthCheck: HealthStatus!
+
+  """Check if a trading pair is in maintenance mode"""
+  isMaintenanceMode(id: ID!): Boolean!
+}
+
+type ServiceStatus {
+  message: String
+  status: String!
+  timestamp: String!
+}
+
+type Solvency {
+  byAsset: [AssetSolvency!]!
+  differenceUsd: String!
+  solvencyRatio: String!
+  totalAssetsUsd: String!
+  totalLiabilitiesUsd: String!
+}
+
+type TimeSeriesData {
+  date: String!
+  value: Float!
+}
+
+type TradingActivity {
+  averageTradeSize: Float!
+  byUserSegment: [UserSegmentData!]!
+  popularPairs: [PopularTradingPair!]!
+  totalBuyVolume: Float!
+  totalFeesGenerated: Float!
+  totalSellVolume: Float!
+  totalTrades: Int!
+  volumeTrend: [TimeSeriesData!]!
+}
+
+type TradingPair {
+  amountPrecision: Int!
+  baseCoinId: String!
+  baseCoinName: String!
+  baseCoinSymbol: String!
+  createdAt: DateTime!
+  deletedAt: DateTime
+  id: ID!
+  maxPrice: Float!
+  minAmount: Float!
+  minPrice: Float!
+  name: String!
+  pricePrecision: Int!
+  quoteCoinId: String!
+  quoteCoinName: String!
+  quoteCoinSymbol: String!
+  state: String!
+  tradingFees: Float!
+  updatedAt: DateTime
+}
+
+type TradingPairAnalytics {
+  averagePrice: String!
+  count: Int!
+  pair: String!
+  volume: String!
+}
+
+input TradingPairFilter {
+  search: String
+}
+
+type TradingPairPagination {
+  data: [TradingPair!]!
+  limit: Int!
+  page: Int!
+  total: Int!
+  totalPages: Int!
+}
+
+input TransactionAnalyticsInput {
+  coinSymbol: String
+  currency: String = "USD"
+  endDate: String
+
+  """Items per page (use 0 for all records)"""
+  limit: Float = 20
+  page: Float = 1
+  startDate: String
+  status: String
+  userSegment: String
+}
+
+input UpdateTradingPairInput {
+  amountPrecision: Int
+  baseCoinId: String
+  maxPrice: Float
+  minAmount: Float
+  minPrice: Float
+  name: String
+  pricePrecision: Int
+  quoteCoinId: String
+  state: String
+  tradingFees: Float
+}
+
+input UserActivityAnalyticsInput {
+  """End date for custom date range analytics (YYYY-MM-DD)"""
+  endDate: String
+
+  """Items per page for top active users (use 0 for all records)"""
+  limit: Float = 50
+  page: Float = 1
+
+  """Start date for custom date range analytics (YYYY-MM-DD)"""
+  startDate: String
+}
+
+type UserActivityDetails {
+  activityTrend: [TimeSeriesData!]!
+  topActiveUsers: [ActiveUserDetails!]!
+  totalOrders: Int!
+  totalVolume: Float!
+  uniqueUsers: Int!
+}
+
+type UserActivitySummary {
+  last24Hours: ActivityDetails!
+  lastWeek: ActivityDetails!
+  summary: ActivitySummary!
+}
+
+type UserAsset {
+  balance: Float!
+  coinSymbol: String!
+  percentageOfPortfolio: Float!
+  value: Float!
+}
+
+type UserOrder {
+  amount: Float!
+  orderId: ID!
+  pair: String!
+  price: Float!
+  status: String!
+  timePlaced: DateTime!
+  type: String!
+}
+
+type UserOrderDetailsDto {
+  amount: String!
+  email: String!
+  firstName: String
+  lastName: String
+  orderId: String!
+  orderType: String!
+  pair: String!
+  price: String!
+  status: String!
+  timePlaced: DateTime!
+  timeUpdated: DateTime
+  userId: String!
+}
+
+input UserOrderDetailsInput {
+  endDate: String
+
+  """Items per page (use 0 for all records)"""
+  limit: Float = 20
+  orderType: String
+  page: Float = 1
+  startDate: String
+  status: String
+  tradingPair: String
+  userEmail: String
+  userId: String
+}
+
+type UserSegmentAnalytics {
+  averageAmount: Float!
+  count: Int!
+  segment: String!
+  volume: String!
+}
+
+type UserSegmentData {
+  averageTradeSize: Float!
+  segment: String!
+  totalVolume: Float!
+  userCount: Int!
+}
+
+input WalletAnalyticsInput {
+  coinSymbol: String
+  currency: String = "USD"
+  endDate: String
+  limit: Float = 20
+  page: Float = 1
+  startDate: String
+}
+
+type WalletCreationAnalytics {
+  cryptocurrencyBreakdown: [CryptocurrencyBreakdown!]!
+  growthRate: Float!
+  totalWallets: Int!
+  trends: [WalletCreationTrend!]!
+}
+
+type WalletCreationTrend {
+  count: Int!
+  date: String!
+  percentageChange: Float!
+}
+
+type WalletFundsSummary {
+  coldStorageBalanceUsd: String!
+  currentUsdValue: String!
+  hotWalletBalanceUsd: String!
+  totalAssetsUsd: String!
+  totalPlatformAumUsd: String!
+}
+
+type WithdrawalAnalytics {
+  averageAmount: Float!
+  averageProcessingTime: Float!
+  failureAnalysis: [FailureAnalysis!]!
+  patterns: [WithdrawalPattern!]!
+  successRate: Float!
+  totalTransactions: Int!
+  totalVolume: Float!
+  volumeTrend: [TimeSeriesData!]!
+}
+
+type WithdrawalPattern {
+  count: Int!
+  pattern: String!
+  percentage: Float!
+  volume: Float!
+}
+
+type ZeroBalanceUserDetail {
+  coinSymbol: String!
+  percentage: Float!
+  userCount: Int!
+}
+
+type ZeroBalanceUsers {
+  details: [ZeroBalanceUserDetail!]!
+  percentageOfTotalUsers: Float!
+  totalZeroBalanceUsers: Int!
+}

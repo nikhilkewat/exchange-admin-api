@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Chat Client Example</title>
+    <script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .container {
+            display: flex;
+            gap: 20px;
+        }
+        .chat-section {
+            flex: 3;
+        }
+        .users-section {
+            flex: 1;
+            border: 1px solid #ccc;
+            padding: 10px;
+            border-radius: 4px;
+        }
+        #messages {
+            border: 1px solid #ccc;
+            height: 400px;
+            overflow-y: scroll;
+            padding: 10px;
+            margin-bottom: 10px;
+            background-color: #f9f9f9;
+        }
+        .message {
+            margin-bottom: 10px;
+            padding: 5px;
+            border-radius: 5px;
+        }
+        .message.system {
+            background-color: #f0f0f0;
+            font-style: italic;
+        }
+        .message.public {
+            background-color: #e3f2fd;
+        }
+        .message.private {
+            background-color: #e8f5e9;
+            border-left: 3px solid #4caf50;
+        }
+        .message.private.sent {
+            background-color: #fff3e0;
+            border-left: 3px solid #ff9800;
+        }
+        #messageForm {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        #privateMessageForm {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        input, select {
+            flex-grow: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            padding: 10px 20px;
+            background-color: #2196f3;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #1976d2;
+        }
+        button.private {
+            background-color: #4caf50;
+        }
+        button.private:hover {
+            background-color: #388e3c;
+        }
+        #typingIndicator {
+            font-style: italic;
+            color: #666;
+            height: 20px;
+            margin-bottom: 10px;
+        }
+        .user-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .user-item {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+        }
+        .user-item:hover {
+            background-color: #f5f5f5;
+        }
+        .user-item.active {
+            background-color: #e3f2fd;
+            font-weight: bold;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>Real-time Chat Example</h1>
+    
+    <div id="loginSection">
+        <h2>Login to Chat</h2>
+        <div class="form-group">
+            <label for="userIdInput">User ID:</label>
+            <input type="text" id="userIdInput" placeholder="User ID" value="user123">
+        </div>
+        <div class="form-group">
+            <label for="usernameInput">Username:</label>
+            <input type="text" id="usernameInput" placeholder="Username" value="JohnDoe">
+        </div>
+        <button onclick="joinChat()">Join Chat</button>
+    </div>
+    
+    <div id="chatContainer" style="display: none;">
+        <div class="container">
+            <div class="chat-section">
+                <h2>Chat Room</h2>
+                <div id="messages"></div>
+                <div id="typingIndicator"></div>
+                
+                <h3>Send Public Message</h3>
+                <form id="messageForm">
+                    <input type="text" id="messageInput" placeholder="Type your public message..." autocomplete="off">
+                    <button type="submit">Send Public Message</button>
+                </form>
+                
+                <h3>Send Private Message</h3>
+                <form id="privateMessageForm">
+                    <select id="recipientSelect">
+                        <option value="">Select a recipient</option>
+                    </select>
+                    <input type="text" id="privateMessageInput" placeholder="Type your private message..." autocomplete="off">
+                    <button type="submit" class="private">Send Private Message</button>
+                </form>
+            </div>
+            
+            <div class="users-section">
+                <h3>Online Users</h3>
+                <div class="user-list" id="userList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let socket;
+        let userId;
+        let username;
+        let typingTimeout;
+        let connectedUsers = [];
+        let selectedRecipient = null;
+
+        function joinChat() {
+            userId = document.getElementById('userIdInput').value;
+            username = document.getElementById('usernameInput').value;
+            
+            if (!userId || !username) {
+                alert('Please enter both User ID and Username');
+                return;
+            }
+            
+            // Connect to the WebSocket server
+            socket = io('http://localhost:8000');
+            
+            // Join the chat
+            socket.emit('joinChat', { userId, username });
+            
+            // Show chat section
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('chatContainer').style.display = 'block';
+            
+            // Set up event listeners
+            setupEventListeners();
+        }
+        
+        function setupEventListeners() {
+            // Handle new messages
+            socket.on('newMessage', (data) => {
+                addMessage(data.username, data.message, 'public');
+            });
+            
+            // Handle private messages
+            socket.on('privateMessage', (data) => {
+                addMessage(`${data.username} (private)`, data.message, 'private');
+            });
+            
+            // Handle private message sent confirmation
+            socket.on('privateMessageSent', (data) => {
+                addMessage(`To ${getUsernameById(data.recipientId)} (private)`, data.message, 'private sent');
+            });
+            
+            // Handle user join
+            socket.on('userJoined', (data) => {
+                addMessage('System', `${data.username} joined the chat`, 'system');
+                updateConnectedUsers();
+            });
+            
+            // Handle user leave
+            socket.on('userLeft', (data) => {
+                addMessage('System', `${getUsernameById(data.userId) || 'A user'} left the chat`, 'system');
+                updateConnectedUsers();
+            });
+            
+            // Handle typing indicators
+            socket.on('userTyping', (data) => {
+                const indicator = document.getElementById('typingIndicator');
+                if (data.isTyping && data.userId !== userId) {
+                    indicator.textContent = `${data.username} is typing...`;
+                    // Clear the indicator after 3 seconds
+                    setTimeout(() => {
+                        if (indicator.textContent === `${data.username} is typing...`) {
+                            indicator.textContent = '';
+                        }
+                    }, 3000);
+                } else if (!data.isTyping) {
+                    // Clear indicator if it matches this user
+                    if (indicator.textContent === `${data.username} is typing...`) {
+                        indicator.textContent = '';
+                    }
+                }
+            });
+            
+            // Handle private typing indicators
+            socket.on('userTypingPrivate', (data) => {
+                const indicator = document.getElementById('typingIndicator');
+                if (data.isTyping && data.userId !== userId) {
+                    const senderName = getUsernameById(data.userId);
+                    indicator.textContent = `${senderName} is typing a private message to you...`;
+                    // Clear the indicator after 3 seconds
+                    setTimeout(() => {
+                        if (indicator.textContent === `${senderName} is typing a private message to you...`) {
+                            indicator.textContent = '';
+                        }
+                    }, 3000);
+                } else if (!data.isTyping) {
+                    // Clear indicator if it matches this private typing message
+                    const senderName = getUsernameById(data.userId);
+                    if (indicator.textContent === `${senderName} is typing a private message to you...`) {
+                        indicator.textContent = '';
+                    }
+                }
+            });
+            
+            // Handle recent messages
+            socket.on('recentMessages', (messages) => {
+                messages.forEach(msg => {
+                    addMessage(msg.username, msg.message, 'public');
+                });
+            });
+            
+            // Handle connected users list
+            socket.on('connectedUsers', (users) => {
+                connectedUsers = users;
+                updateUsersList();
+                updateRecipientSelect();
+            });
+        }
+        
+        function addMessage(sender, message, type) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.textContent = `[${new Date().toLocaleTimeString()}] ${sender}: ${message}`;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        
+        function updateUsersList() {
+            const usersListDiv = document.getElementById('userList');
+            usersListDiv.innerHTML = '';
+            
+            connectedUsers.forEach(user => {
+                if (user.userId !== userId) { // Don't show self in the list
+                    const userDiv = document.createElement('div');
+                    userDiv.className = 'user-item';
+                    userDiv.textContent = user.username;
+                    userDiv.onclick = () => selectRecipient(user);
+                    if (selectedRecipient && selectedRecipient.userId === user.userId) {
+                        userDiv.classList.add('active');
+                    }
+                    usersListDiv.appendChild(userDiv);
+                }
+            });
+        }
+        
+        function updateRecipientSelect() {
+            const select = document.getElementById('recipientSelect');
+            select.innerHTML = '<option value="">Select a recipient</option>';
+            
+            connectedUsers.forEach(user => {
+                if (user.userId !== userId) { // Don't include self
+                    const option = document.createElement('option');
+                    option.value = user.userId;
+                    option.textContent = user.username;
+                    select.appendChild(option);
+                }
+            });
+        }
+        
+        function selectRecipient(user) {
+            selectedRecipient = user;
+            document.getElementById('recipientSelect').value = user.userId;
+            updateUsersList();
+        }
+        
+        function getUsernameById(userId) {
+            const user = connectedUsers.find(u => u.userId === userId);
+            return user ? user.username : 'Unknown User';
+        }
+        
+        // Handle public message form submission
+        document.getElementById('messageForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const input = document.getElementById('messageInput');
+            if (input.value.trim()) {
+                socket.emit('sendMessage', {
+                    message: input.value
+                });
+                input.value = '';
+                
+                // Clear typing indicator after sending
+                clearTimeout(typingTimeout);
+                socket.emit('typing', {
+                    userId: userId,
+                    username: username,
+                    isTyping: false
+                });
+            }
+        });
+        
+        // Handle private message form submission
+        document.getElementById('privateMessageForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const recipientSelect = document.getElementById('recipientSelect');
+            const input = document.getElementById('privateMessageInput');
+            
+            if (!recipientSelect.value) {
+                alert('Please select a recipient');
+                return;
+            }
+            
+            if (input.value.trim()) {
+                socket.emit('sendPrivateMessage', {
+                    message: input.value,
+                    recipientId: recipientSelect.value
+                });
+                input.value = '';
+                
+                // Clear private typing indicator after sending
+                clearTimeout(typingTimeout);
+                socket.emit('typingPrivate', {
+                    recipientId: recipientSelect.value,
+                    isTyping: false
+                });
+            }
+        });
+        
+        // Handle typing indicator for public messages
+        document.getElementById('messageInput').addEventListener('input', () => {
+            // Clear previous timeout
+            clearTimeout(typingTimeout);
+            
+            // Emit typing event
+            socket.emit('typing', {
+                userId: userId,
+                username: username,
+                isTyping: true
+            });
+            
+            // Set timeout to emit not typing after 1 second of inactivity
+            typingTimeout = setTimeout(() => {
+                socket.emit('typing', {
+                    userId: userId,
+                    username: username,
+                    isTyping: false
+                });
+            }, 1000);
+        });
+        
+        // Handle typing indicator for private messages
+        document.getElementById('privateMessageInput').addEventListener('input', () => {
+            const recipientSelect = document.getElementById('recipientSelect');
+            if (!recipientSelect.value) return;
+            
+            // Clear previous timeout
+            clearTimeout(typingTimeout);
+            
+            // Emit private typing event
+            socket.emit('typingPrivate', {
+                recipientId: recipientSelect.value,
+                isTyping: true
+            });
+            
+            // Set timeout to emit not typing after 1 second of inactivity
+            typingTimeout = setTimeout(() => {
+                socket.emit('typingPrivate', {
+                    recipientId: recipientSelect.value,
+                    isTyping: false
+                });
+            }, 1000);
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Transaction Successful</title>
+  </head>
+  <body style="margin:0; padding:0; background-color:#f5f7fa; font-family:Segoe UI, Tahoma, Geneva, Verdana, sans-serif; color:#333;">
+    <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#f5f7fa; padding:30px 0;">
+      <tr>
+        <td align="center">
+          <table width="600" border="0" cellspacing="0" cellpadding="0" style="background-color:#ffffff; border-radius:8px; overflow:hidden; box-shadow:0 4px 12px rgba(0,0,0,0.1);">
+            
+            <!-- HEADER -->
+            <tr>
+              <td align="center" style="background:linear-gradient(135deg,#1a6dff 0%,#0040ff 100%); padding:40px 20px;">
+                <h1 style="margin:0; font-size:26px; font-weight:600; color:#fff;">Transaction Successful</h1>
+                <p style="margin:8px 0 0; font-size:15px; color:#e8ebff;">Your {{transactionType}} has been processed</p>
+              </td>
+            </tr>
+
+            <!-- BODY CONTENT -->
+            <tr>
+              <td style="padding:35px 40px;">
+                <p style="font-size:16px; margin:0 0 12px;">Hello <strong>{{userName}}</strong>,</p>
+                <p style="font-size:15px; margin:0 0 20px;">We’re pleased to inform you that your {{transactionType.toLowerCase()}} has been successfully completed.</p>
+
+                <!-- TRANSACTION BOX -->
+                <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color:#f8f9fc; border-left:4px solid #1a6dff; border-radius:4px; padding:20px;">
+                  <tr>
+                    <td colspan="2" style="padding-bottom:10px;">
+                      <h2 style="margin:0; color:#1a6dff; font-size:18px;">Transaction Details</h2>
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td style="padding:6px 0; font-weight:600; color:#555;">Transaction ID:</td>
+                    <td style="padding:6px 0; text-align:right;">{{transactionId}}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:6px 0; font-weight:600; color:#555;">Date &amp; Time:</td>
+                    <td style="padding:6px 0; text-align:right;">{{transactionDate}}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:6px 0; font-weight:600; color:#555;">Asset:</td>
+                    <td style="padding:6px 0; text-align:right;">{{asset}}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:6px 0; font-weight:600; color:#555;">Amount:</td>
+                    <td style="padding:6px 0; text-align:right; font-weight:700; font-size:17px; color:#28a745;">{{amount}} {{asset}}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding:6px 0; font-weight:600; color:#555;">Status:</td>
+                    <td style="padding:6px 0; text-align:right; font-weight:600; color:#28a745;">Completed</td>
+                  </tr>
+                  {{#if fee}}
+                  <tr>
+                    <td style="padding:6px 0; font-weight:600; color:#555;">Fee:</td>
+                    <td style="padding:6px 0; text-align:right;">{{fee}} {{asset}}</td>
+                  </tr>
+                  {{/if}}
+                  <tr>
+                    <td style="padding:6px 0; font-weight:600; color:#555;">New Balance:</td>
+                    <td style="padding:6px 0; text-align:right;">{{balance}} {{asset}}</td>
+                  </tr>
+                  {{#if transactionHash}}
+                  <tr>
+                    <td style="padding:6px 0; font-weight:600; color:#555;">Transaction Hash:</td>
+                    <td style="padding:6px 0; text-align:right;">{{transactionHash}}</td>
+                  </tr>
+                  {{/if transactionHash}}
+                </table>
+
+                {{#if transactionHash}}
+                <div style="text-align:center; margin-top:25px;">
+                  <a href="{{transactionExplorerUrl}}" target="_blank" style="display:inline-block; border:1px solid #1a6dff; color:#1a6dff; text-decoration:none; padding:10px 18px; border-radius:4px; font-weight:600; font-size:14px;">View on Block Explorer</a>
+                </div>
+                {{/if transactionHash}}
+
+                <p style="margin:25px 0 10px; font-size:15px;">If you did not authorize this transaction, please contact our support team immediately.</p>
+
+                <div style="text-align:center;">
+                  <a href="{{dashboardUrl}}" style="background:linear-gradient(135deg,#1a6dff 0%,#0040ff 100%); color:#fff; text-decoration:none; display:inline-block; padding:12px 26px; border-radius:6px; font-weight:600; margin-top:15px;">View Transaction History</a>
+                </div>
+
+                <p style="margin:25px 0 0; font-size:15px;">Thank you for choosing <strong>{{platformName}}</strong> for your digital asset transactions.</p>
+                <p style="margin:10px 0 0; font-size:15px;">Best regards,<br><strong>The {{platformName}} Team</strong></p>
+
+                <p style="font-size:12px; color:#888; margin-top:20px;">This is an automated message. Please do not reply to this email. If you have any questions, contact our support team at <a href="mailto:{{supportEmail}}" style="color:#1a6dff; text-decoration:none;">{{supportEmail}}</a>.</p>
+              </td>
+            </tr>
+
+            <!-- FOOTER -->
+            <tr>
+              <td align="center" style="background-color:#f1f3f9; padding:20px; font-size:13px; color:#666; border-top:1px solid #e4e7ee;">
+                <p style="margin:0;">&copy; {{currentYear}} {{platformName}}. All rights reserved.</p>
+                <p style="margin:5px 0 0;">
+                  <a href="{{privacyUrl}}" style="color:#1a6dff; text-decoration:none;">Privacy Policy</a> |
+                  <a href="{{termsUrl}}" style="color:#1a6dff; text-decoration:none;">Terms</a> |
+                  <a href="{{supportUrl}}" style="color:#1a6dff; text-decoration:none;">Support</a>
+                </p>
+                <p style="margin:5px 0 0; color:#999;">{{companyAddress}}</p>
+              </td>
+            </tr>
+
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>
